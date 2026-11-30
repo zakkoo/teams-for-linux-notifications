@@ -26,6 +26,7 @@ Item {
   property int pollMinutes: defaults.pollMinutes
   property int mqttPort: defaults.mqttPort
   property string mqttPrefix: defaults.mqttPrefix
+  property bool keepPresence: defaults.keepPresence
 
   // The bar, cards and countdowns re-evaluate on this tick (the spec's "within 15 seconds").
   readonly property int tickMs: 15000
@@ -41,6 +42,7 @@ Item {
   property var events: []
   property bool bridgeAlive: false
   property bool teamsWired: true   // teams-config.py status
+  property string presenceHint: ""  // shown under the keep-my-status toggle
 
   property real nowMs: Date.now()
   // Per event id: skipped for good (middle-click, dismiss once started, left its call).
@@ -204,6 +206,54 @@ Item {
     stdout: StdioCollector { waitForEnd: true; onStreamFinished: root.teamsWired = String(text).trim() === "connected" }
   }
 
+  // Keep my status: Teams reads "is the machine in use" from a file once its config says so, and deletes
+  // that file whenever it quits. holdProc keeps the file in place; presenceProc adds or removes the config keys.
+  onKeepPresenceChanged: { holdProc.running = keepPresence; syncPresence() }
+
+  // Runs the config edit the setting asks for, one at a time. Removing waits for holdProc to be gone, so
+  // the file cannot be written back after it was deleted. Never during teardown: quitting leaves Teams' config alone.
+  function syncPresence() {
+    if (bridge.unloading || presenceProc.running) return
+    var want = keepPresence ? "presence-on" : "presence-off"
+    if (want === presenceProc.applied || (!keepPresence && holdProc.running)) return
+    presenceProc.action = want
+    presenceProc.running = true
+  }
+
+  Process {
+    id: holdProc
+    command: ["/usr/bin/python3", root.scriptDir + "teams-config.py", "presence-hold"]
+    stderr: SplitParser { onRead: function(line) { console.log("teams-presence: " + line) } }
+    onExited: {
+      if (bridge.unloading) return
+      if (root.keepPresence) holdRestartTimer.restart()
+      else root.syncPresence()
+    }
+  }
+
+  Timer { id: holdRestartTimer; interval: root.bridgeRestartDelayMs; onTriggered: if (root.keepPresence) holdProc.running = true }
+
+  Process {
+    id: presenceProc
+    property string action: "presence-off"
+    property string applied: "presence-off"   // off until the setting says otherwise: a load with it off edits nothing
+    command: ["/usr/bin/python3", root.scriptDir + "teams-config.py", action]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var out = String(text).trim()
+        if (out === "changed") root.presenceHint = "Restart Teams for Linux once to apply."
+        else if (out === "unchanged") root.presenceHint = ""
+      }
+    }
+    stderr: SplitParser { onRead: function(line) { console.log("teams-presence: " + line) } }
+    onExited: function(code) {
+      if (code !== 0) root.presenceHint = "Could not edit the Teams for Linux config (see shell log)"
+      applied = action
+      root.syncPresence()
+    }
+  }
+
   Timer { interval: root.tickMs; running: true; repeat: true; onTriggered: root.nowMs = Date.now() }
 
   Component.onCompleted: Plugin.ServiceRegistry.instance = root
@@ -211,6 +261,8 @@ Item {
     bridge.unloading = true
     restartTimer.stop()
     bridge.running = false
+    holdRestartTimer.stop()
+    holdProc.running = false
     if (Plugin.ServiceRegistry.instance === root) Plugin.ServiceRegistry.instance = null
   }
 }

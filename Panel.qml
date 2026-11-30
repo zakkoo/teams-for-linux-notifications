@@ -383,6 +383,22 @@ Panel {
           hint: "When the reminder card first appears, never earlier than the meeting shows in the bar. Remind me halves what is left each time. 0 means right when the meeting starts."
           onModified: function(v) { root.save("leadMinutes", v) }
         }
+        Toggle {
+          width: parent.width
+          label: "Keep my Teams status while I am away"
+          description: "The status you set stays while you are away from the keyboard, so you no longer go Away on your own. Turning it on edits the Teams for Linux config (a backup is kept). Native Teams for Linux package only, not Flatpak or Snap."
+          checked: root.setting("keepPresence", Plugin.ServiceRegistry.defaults.keepPresence) === true
+          foreground: root.fg; fontFamily: root.fontFamily
+          titleSize: Style.font.body
+          onClicked: root.save("keepPresence", !checked)
+        }
+        Text {
+          visible: text !== ""
+          width: parent.width
+          text: w ? w.presenceHint : ""
+          wrapMode: Text.Wrap
+          color: root.fg; font.family: root.fontFamily; font.pixelSize: Style.font.caption
+        }
 
         Toggle {
           width: parent.width

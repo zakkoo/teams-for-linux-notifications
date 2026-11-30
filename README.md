@@ -14,6 +14,12 @@ Your next Teams meeting shows on the bar and counts down until it starts. Turn o
 omarchy plugin add https://github.com/zakkoo/teams-for-linux-notifications.git --enable
 ```
 
+## Keep your status while away
+
+Teams for Linux 2.32.1 and newer switch you to Appear away after five idle minutes on Hyprland. Settings & connection → Keep my Teams status while I am away stops that: Available stays Available, and a Busy or Do not disturb you set stays too.
+
+Turning it on adds two keys to the Teams for Linux config (a backup is kept) and keeps a one-word state file in your runtime directory. Restart Teams for Linux once afterwards. It works with the native package only. Turning it off removes both keys and the file; restart Teams for Linux and automatic Away is back.
+
 ## Quit or re-enable
 
 Settings & connection → Quit plugin takes the widget off the bar. Put it back with:

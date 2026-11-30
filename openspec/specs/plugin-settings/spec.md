@@ -7,7 +7,7 @@ Every tunable of the plugin is exposed through the Omarchy shell's settings form
 ## Requirements
 
 ### Requirement: Settings declared in the manifest
-The plugin manifest SHALL declare these settings with defaults and bounds: leadMinutes (2, 0-60), horizonMinutes (15, 1-240), pollMinutes (5, 1-60), toast (false), hidePast (false), scroll (Always | Never | A few times, default Always), scrollTimes (3, 1-20), mqttPort (1883, 1024-65535), mqttPrefix ("teams").
+The plugin manifest SHALL declare these settings with defaults and bounds: leadMinutes (2, 0-60), horizonMinutes (15, 1-240), pollMinutes (5, 1-60), toast (false), hidePast (false), scroll (Always | Never | A few times, default Always), scrollTimes (3, 1-20), mqttPort (1883, 1024-65535), mqttPrefix ("teams"), keepPresence (false).
 
 #### Scenario: Fresh install
 - **WHEN** the plugin is enabled without any configuration
@@ -16,6 +16,10 @@ The plugin manifest SHALL declare these settings with defaults and bounds: leadM
 #### Scenario: Validation
 - **WHEN** `omarchy plugin validate` runs on the repository
 - **THEN** it reports the manifest as valid
+
+#### Scenario: Keep presence is off by default
+- **WHEN** the plugin is enabled without any configuration
+- **THEN** it does not edit `idleDetection` in the Teams for Linux config and does not create an idle state file
 
 ### Requirement: Settings editable in the popup
 The popup SHALL offer controls for every setting (horizon, poll interval, reminder card on/off, reminder lead time, MQTT port, MQTT prefix) and persist changes to the widget's shell.json entry, so the shell's settings form is never required. The reminder controls SHALL describe a reminder card with Join, Remind-me and Dismiss buttons, not a desktop notification.

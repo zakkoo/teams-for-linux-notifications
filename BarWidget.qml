@@ -20,6 +20,7 @@ BarWidget {
     svc.pollMinutes = setting("pollMinutes", Plugin.ServiceRegistry.defaults.pollMinutes)
     svc.mqttPort = setting("mqttPort", Plugin.ServiceRegistry.defaults.mqttPort)
     svc.mqttPrefix = String(setting("mqttPrefix", Plugin.ServiceRegistry.defaults.mqttPrefix))
+    svc.keepPresence = setting("keepPresence", Plugin.ServiceRegistry.defaults.keepPresence) === true
     svc.nowMs = Date.now()   // re-evaluate label, reminder and countdowns now, not at the next tick
   }
   onSvcChanged: { pushSettings(); injectPanel() }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.18
+
+A new setting, off by default, keeps the Teams status you set while you are
+away from the keyboard. Teams for Linux 2.32.1 and newer otherwise switch
+you to Appear away after five idle minutes on Hyprland. The one-word state
+file it keeps for Teams lives in your private runtime directory, not in the
+shared temp directory. Turning the setting on asks for one Teams for Linux
+restart; turning it off removes what it added. Native package only.
+
 ## 0.3.17
 
 The bridge now accepts loopback connections only from the same Unix account

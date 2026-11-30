@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.zakkoo.teams-for-linux-notifications",
   "name": "Teams Meetings",
-  "version": "0.3.17",
+  "version": "0.3.18",
   "author": "zakkoo",
   "license": "MIT",
   "homepage": "https://github.com/zakkoo/teams-for-linux-notifications",
@@ -30,7 +30,8 @@
       "mqttPrefix": "teams",
       "hidePast": false,
       "scroll": "Always",
-      "scrollTimes": 3
+      "scrollTimes": 3,
+      "keepPresence": false
     },
     "schema": [
       {
@@ -88,6 +89,13 @@
         "label": "Show a reminder card",
         "defaultValue": false,
         "description": "Off keeps everything in the bar. On shows a card with Join, Remind me and Dismiss buttons when a meeting is due."
+      },
+      {
+        "key": "keepPresence",
+        "type": "boolean",
+        "label": "Keep my Teams status while I am away",
+        "defaultValue": false,
+        "description": "Teams for Linux 2.32.1 and newer switch you to Appear away after five idle minutes on Hyprland. On keeps the status you set. It edits the Teams for Linux config (a backup is kept); restart Teams for Linux once after changing it. Native package only, not Flatpak or Snap."
       },
       {
         "key": "pollMinutes",

@@ -133,6 +133,22 @@ class QmlContracts(unittest.TestCase):
             line = m.group(0)
             self.assertTrue("onInCallChanged" in line or "if (inCall)" in line or "inCallEvent === null" in line, f"unguarded re-point: {line.strip()}")
 
+    def test_keeping_presence_only_ever_says_active_and_stops_at_teardown(self):
+        helper = read("scripts", "teams-config.py")
+        for action in ("presence-hold", "presence-on", "presence-off"):
+            self.assertIn(f'"{action}"', self.svc)
+            self.assertIn(f'"{action}"', helper)
+        # No idle verdict of our own, no presence written for the user, no state in a directory other accounts share.
+        for src in (self.bw, self.panel, self.svc, read("ReminderCard.qml"), read("ServiceRegistry.qml"), helper):
+            for banned in ("inactive", "SetStatus", "/tmp"):
+                self.assertNotIn(banned, src)
+        # Quit plugin leaves the Teams config alone: the one place that starts a config edit refuses during teardown.
+        self.assertEqual(self.svc.count("presenceProc.running = true"), 1)
+        sync = self.svc.split("function syncPresence() {", 1)[1].split("presenceProc.running = true", 1)[0]
+        self.assertIn("if (bridge.unloading", sync)
+        down = self.svc.split("Component.onDestruction: {", 1)[1]
+        self.assertLess(down.index("bridge.unloading = true"), down.index("holdProc.running = false"))
+
     def test_timers_are_named_rules(self):
         # 15 s tick and 3 s restart delay are promised by the specs; they are named, not inline.
         self.assertRegex(self.svc, r"readonly property int tickMs: 15000")

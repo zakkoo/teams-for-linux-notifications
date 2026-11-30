@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Wire Teams for Linux to the plugin's broker, or undo it.
 usage: teams-config.py connect|disconnect|status [--port 1883] [--prefix teams] [--config PATH]
-status prints "connected" or "disconnected"; connect/disconnect print the backup path (if any) and exit 0."""
+       teams-config.py presence-on|presence-off|presence-hold [--config PATH] [--interval 5]
+status prints "connected" or "disconnected"; connect/disconnect print the backup path (if any) and exit 0.
+presence-on/-off add or remove the keys that make Teams read its idle state from a file, and print "changed"
+or "unchanged"; presence-hold keeps that file saying "active" until it is killed."""
 import argparse, json, os, sys, time
 
 CANDIDATES = [  # vanilla, Flatpak, Snap — first existing wins, vanilla when none exists yet
@@ -106,14 +109,75 @@ def disconnect(cfg, port, prefix):
     return _strip(cfg, managed(port, prefix))
 
 
+def _runtime_state_file():
+    # Not Teams' default in the shared temp directory: there another account could create the file first.
+    d = os.environ.get("XDG_RUNTIME_DIR") or sys.exit("XDG_RUNTIME_DIR is not set: no private place for the idle state file")
+    return os.path.join(d, "teams-for-linux-idle-state")
+
+
+def _own_state_file(cfg):
+    """A state file the user configured themselves, else None."""
+    idle = cfg.get("idleDetection")
+    have = idle.get("stateFile") if isinstance(idle, dict) else None
+    return have if isinstance(have, str) and have != _runtime_state_file() else None
+
+
+def presence(cfg):
+    """The keys this feature owns in this config; the user's own stateFile is never one of them."""
+    want = {"forceState": True}
+    if _own_state_file(cfg) is None:
+        want["stateFile"] = _runtime_state_file()
+    return {"idleDetection": want}
+
+
+def state_file(cfg):
+    own = _own_state_file(cfg)
+    if own is None:
+        return _runtime_state_file()
+    return own.replace("$USER", os.environ.get("USER") or os.environ.get("USERNAME") or "unknown", 1)  # as Teams expands it
+
+
+def _state(path):
+    try:
+        with open(path) as f:
+            return f.read(16).strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def hold(path, interval):
+    while True:
+        try:
+            if _state(path) != "active":  # Teams deletes the file every time it quits
+                with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600), "w") as f:
+                    f.write("active")
+        except OSError as e:
+            print(f"idle state file: {e}", file=sys.stderr, flush=True)
+        time.sleep(interval)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["connect", "disconnect", "status"])
+    ap.add_argument("action", choices=["connect", "disconnect", "status", "presence-on", "presence-off", "presence-hold"])
     ap.add_argument("--port", type=int, default=1883)
     ap.add_argument("--prefix", default="teams")
     ap.add_argument("--config", default=DEFAULT)
+    ap.add_argument("--interval", type=float, default=5)
     a = ap.parse_args()
     cfg = load(a.config)
+    if a.action.startswith("presence-"):
+        path = state_file(cfg)  # resolved before the keys are stripped
+        if a.action == "presence-hold":
+            hold(path, a.interval)
+        before = json.dumps(cfg)
+        cfg = (_merge if a.action == "presence-on" else _strip)(cfg, presence(cfg))
+        changed = json.dumps(cfg) != before
+        if changed:
+            save(a.config, cfg)
+        if a.action == "presence-off" and _state(path) == "active":
+            os.remove(path)
+        print("changed" if changed else "unchanged")
+        return
     if a.action == "status":
         print("connected" if is_connected(cfg, a.port, a.prefix) else "disconnected")
         return

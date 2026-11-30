@@ -9,6 +9,7 @@ QtObject {
   // Every setting(...) fallback in the widget and popup reads from here, nowhere else.
   readonly property var defaults: ({
     horizonMinutes: 15, leadMinutes: 2, pollMinutes: 5, toast: false,
-    mqttPort: 1883, mqttPrefix: "teams", hidePast: false, scroll: "Always", scrollTimes: 3
+    mqttPort: 1883, mqttPrefix: "teams", hidePast: false, scroll: "Always", scrollTimes: 3,
+    keepPresence: false
   })
 }
